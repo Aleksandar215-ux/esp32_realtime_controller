@@ -2,15 +2,18 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/gpio.h"
-#define LED_ZELENA 18
-#define LED_CRVENA 25
+#include "gpio_utils.h"
+
 
 void app_main(void)
 {
-  gpio_reset_pin(LED_CRVENA);
-  gpio_set_direction(LED_CRVENA,GPIO_MODE_OUTPUT);
-  gpio_reset_pin(LED_ZELENA);
-  gpio_set_direction(LED_ZELENA,GPIO_MODE_OUTPUT);
+  esp_err_t zelena =  init_gpio(LED_ZELENA);
+  esp_err_t crvena = init_gpio(LED_CRVENA);
+  if(zelena != ESP_OK || crvena != ESP_OK)
+  {
+    printf("Inicijalizacija neuspesna \n");
+    return;
+  }
 
  while(1)
  {
