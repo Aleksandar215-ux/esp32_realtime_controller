@@ -4,12 +4,12 @@
 #include "driver/gpio.h"
 #include "gpio_utils.h"
 
-
 void app_main(void)
 {
+  esp_err_t bazer = init_gpio(BUZZER_PIN);
   esp_err_t zelena =  init_gpio(LED_ZELENA);
   esp_err_t crvena = init_gpio(LED_CRVENA);
-  if(zelena != ESP_OK || crvena != ESP_OK)
+  if(zelena != ESP_OK || crvena != ESP_OK || bazer != ESP_OK)
   {
     printf("Inicijalizacija neuspesna \n");
     return;
@@ -17,6 +17,9 @@ void app_main(void)
 
  while(1)
  {
+  gpio_set_level(BUZZER_PIN,1);
+  vTaskDelay(pdMS_TO_TICKS(200));
+  gpio_set_level(BUZZER_PIN,0);
   gpio_set_level(LED_ZELENA,1);
   gpio_set_level(LED_CRVENA,0);
   vTaskDelay(pdMS_TO_TICKS(500));

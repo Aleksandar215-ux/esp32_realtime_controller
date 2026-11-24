@@ -3,6 +3,7 @@
 #include "driver/gpio.h"
 #define LED_ZELENA 18
 #define LED_CRVENA 25
+#define BUZZER_PIN 19
 
 esp_err_t init_gpio(gpio_num_t led_dioda);
 
