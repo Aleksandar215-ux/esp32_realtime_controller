@@ -7,8 +7,8 @@
 
 void app_main(void)
 {
-  int temp = 0;
-  int vlaznost = 0;
+  float temp = 0;
+  float vlaznost = 0;
   esp_err_t bazer = init_gpio(BUZZER_PIN);
   esp_err_t zelena =  init_gpio(LED_ZELENA);
   esp_err_t crvena = init_gpio(LED_CRVENA);
@@ -23,7 +23,7 @@ void app_main(void)
  while(1)
  {
   dht11_read_sensor(&temp, &vlaznost);
-  printf("Vrednost temperature i vlaznost vazduha je : %d %d\n", temp,vlaznost);
+  printf("Vrednost temperature i vlaznost vazduha je : %.1f %.1f\n", temp,vlaznost);
   //gpio_set_level(BUZZER_PIN,1);
   vTaskDelay(pdMS_TO_TICKS(200));
   gpio_set_level(BUZZER_PIN,0);

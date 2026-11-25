@@ -3,7 +3,7 @@
 #define DHT11_PIN 33
 #include "esp_err.h"
 
-esp_err_t dht11_read_sensor(int *temperatura, int *relative_humidity);
+esp_err_t dht11_read_sensor(float *temperatura, float *relative_humidity);
 
 
 #endif // MACRO
