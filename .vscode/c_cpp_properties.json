@@ -6,7 +6,8 @@
       "compileCommands": "c:\\Users\\user\\Documents\\esp32_realtime_controller\\esp32_realtime_controller\\build\\compile_commands.json",
       "intelliSenseMode": "gcc-x86",
       "includePath": [
-        "${workspaceFolder}/**"
+        "${workspaceFolder}/**",
+        "C:\\esp\\v6.1.1\\esp-idf\\components\\esp_common\\include"
       ],
       "browse": {
         "path": [

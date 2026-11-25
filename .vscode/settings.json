@@ -7,6 +7,6 @@
       "--compile-commands-dir=c:\\Users\\user\\Documents\\esp32_realtime_controller\\esp32_realtime_controller\\build"
     ],
     "idf.flashType": "UART",
-    "idf.monitorPort": "COM5",
-    "idf.port": "COM5"
+    "idf.monitorPort": "COM3",
+    "idf.port": "COM3"
 }
