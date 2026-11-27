@@ -17,9 +17,16 @@
 void control_Task(void *pvParameters)
  {
    struct podaci_sa_senzora primljeno;
+   int brojac = 0;
    while(1)
    {
-    if(xQueueReceive(sensor_que,&primljeno,portMAX_DELAY)==pdPASS)
+    brojac++;
+    if(brojac>=5)
+    {
+      printf("Preostalo stack memorije control taska: %u bajtova\n",(unsigned)uxTaskGetStackHighWaterMark(NULL));
+      brojac=0;
+    }
+    if(xQueueReceive(sensor_que,&primljeno,pdMS_TO_TICKS(5000))==pdPASS)
     {
       printf("Prijem temp i vlaznosti je uspeo\n Primljena temp i vlaznost su %.1f %.1f\n", primljeno.temp,
         primljeno.vlaznost);
@@ -153,11 +160,11 @@ void app_main(void)
   {
     if(status_control==pdPASS)
     {
-      printf("Control task je kreiran");
+      printf("Control task je kreiran\n");
     }
     else
     {
-      printf("control task nije kreiran");
+      printf("control task nije kreiran\n");
     }
   }
  while(1)
