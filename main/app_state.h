@@ -4,6 +4,7 @@
 #define TEMP_WARNING_ON 31 //stepen
 #define TEMP_WARNING_OFF 29 //stepen
 
+
 typedef enum{
     STANJE_IDLE,
     STANJE_RUNNING,
@@ -17,6 +18,15 @@ typedef enum{
     DOGADJAJ_GRESKA_SENZORA,
     DOGADJAJ_RESET,
 
-}dogadaj_sistema;
+} dogadaj_sistema;
 
+typedef struct 
+{
+ stanje_sistema stanje;
+ int brojac_gresaka;
+} fsm_t;
+
+void machine_stepSteps(fsm_t *fsm, dogadaj_sistema dogadjaj,float temperatura);
+const char *ime_stanja(stanje_sistema stanje);
+const char *ime_dogadjaja(dogadaj_sistema dogadjaj);
 #endif

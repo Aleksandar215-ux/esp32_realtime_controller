@@ -1,16 +1,19 @@
 #include <stdio.h>
+#include <stdbool.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "driver/gpio.h"
 #include "gpio_utils.h"
 #include "dht11.h"
+#include "app_state.h"
 
-
+ QueueHandle_t state_que;
  QueueHandle_t sensor_que;
  struct podaci_sa_senzora{
   float temp ;
   float vlaznost;
+  bool ocitavanje;
   }; 
   struct podaci_sa_senzora senzor;
 
@@ -18,6 +21,23 @@ void control_Task(void *pvParameters)
  {
    struct podaci_sa_senzora primljeno;
    int brojac = 0;
+   fsm_t fsm_stanje = {STANJE_IDLE,0};
+   int staro_stanje = fsm_stanje.stanje;
+   dogadaj_sistema dogadjaj = DOGADJAJ_START;
+   machine_stepSteps(&fsm_stanje,dogadjaj,0);
+   if(staro_stanje !=fsm_stanje.stanje)
+   {
+     printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(fsm_stanje.stanje));
+     if(xQueueOverwrite(state_que,&fsm_stanje.stanje) ==pdPASS)
+     {
+      printf("slanje Queuea status je uspesno\n");
+     }
+     else
+     {
+      printf("Slanje Queuea status je nesupesno\n");
+     }
+   }
+   printf("Stanje sistema je:%s,Dogadjaj sistema je:%s, Brojac je:%d\n",ime_stanja(fsm_stanje.stanje),ime_dogadjaja(dogadjaj),fsm_stanje.brojac_gresaka);
    while(1)
    {
     brojac++;
@@ -28,14 +48,55 @@ void control_Task(void *pvParameters)
     }
     if(xQueueReceive(sensor_que,&primljeno,pdMS_TO_TICKS(5000))==pdPASS)
     {
+      
       printf("Prijem temp i vlaznosti je uspeo\n Primljena temp i vlaznost su %.1f %.1f\n", primljeno.temp,
         primljeno.vlaznost);
+      if(primljeno.ocitavanje==true)
+      {
+        staro_stanje = fsm_stanje.stanje;
+        dogadjaj = DOGADJAJ_MERENJE;
+        machine_stepSteps(&fsm_stanje,dogadjaj,primljeno.temp);
+           if(staro_stanje!= fsm_stanje.stanje)
+        {
+            printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(fsm_stanje.stanje));
+              if(xQueueOverwrite(state_que,&fsm_stanje.stanje) ==pdPASS)
+             {
+             printf("slanje Queuea status je uspesno\n");
+             }
+            else
+             {
+               printf("Slanje Queuea status je nesupesno\n");
+               }
+        }
+        printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje),ime_dogadjaja(dogadjaj),fsm_stanje.brojac_gresaka);
+      }
+      else
+      {
+        staro_stanje = fsm_stanje.stanje;
+        dogadjaj = DOGADJAJ_GRESKA_SENZORA;
+        machine_stepSteps(&fsm_stanje,dogadjaj,0);
+           if(staro_stanje!= fsm_stanje.stanje)
+        {
+             printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(fsm_stanje.stanje));
+               if(xQueueOverwrite(state_que,&fsm_stanje.stanje) ==pdPASS)
+              {
+                 printf("slanje Queuea status je uspesno\n");
+              }
+             else
+              {
+               printf("Slanje Queuea status je nesupesno\n");
+               }
+        }
+        printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n",ime_stanja(fsm_stanje.stanje),ime_dogadjaja(dogadjaj),fsm_stanje.brojac_gresaka);
+      }
+      
     }
     else
     {
-      printf("Prijem temp i vlaznosti nije uspeo\n");
+      
+      printf("Prijem temp i vlaznosti nije uspeo iz queuea\n");
     }
-
+ 
    }
      
  } 
@@ -59,21 +120,69 @@ void Buzzer_Task(void *pvParameters)
 }
 void LED_Task(void *pvParameters)
 {
+   stanje_sistema primljeno_stanje = STANJE_IDLE;
   int brojac = 0;
+  bool crvena = false;
   while(1)
-  {
+  { 
+   
+  
     brojac++;
     if(brojac>=5)
     {
       printf("Preostalo stacka led_taska je : %u u bajtovima\n",(unsigned)uxTaskGetStackHighWaterMark(NULL));
       brojac=0;
     }
-    gpio_set_level(LED_CRVENA,1);
-    gpio_set_level(LED_ZELENA,0);
-    vTaskDelay(pdMS_TO_TICKS(2000));
-    gpio_set_level(LED_CRVENA,0);
-    gpio_set_level(LED_ZELENA,1);
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    if(xQueueReceive(state_que,&primljeno_stanje,pdMS_TO_TICKS(1000))==pdPASS)
+    {
+      printf("Queue-e state_machine je primljen.\n Stanje sistema je:%d",primljeno_stanje);
+    }
+     else
+    {
+      printf("Queue- state machine nije primljen \n");
+    }
+   
+      if(primljeno_stanje==STANJE_IDLE)
+      {
+        gpio_set_level(LED_CRVENA,0);
+        gpio_set_level(LED_ZELENA,0);
+        crvena = false;
+
+      }
+      else if(primljeno_stanje==STANJE_RUNNING)
+      {
+       gpio_set_level(LED_CRVENA,0);
+       gpio_set_level(LED_ZELENA,1);
+       crvena = false;
+      }
+      else if(primljeno_stanje==STANJE_FAULT)
+      {
+      
+      gpio_set_level(LED_CRVENA,1);
+      gpio_set_level(LED_ZELENA,0);
+      crvena = false;
+      }
+      else if(primljeno_stanje==STANJE_WARNING)
+      {
+      gpio_set_level(LED_ZELENA,0);
+        if(crvena==true)
+        {
+          gpio_set_level(LED_CRVENA,1);
+          crvena = false;
+        }
+        else if(crvena==false)
+        {
+          gpio_set_level(LED_CRVENA,0);
+          crvena = true;
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+      }   
+    //gpio_set_level(LED_CRVENA,1);
+    //gpio_set_level(LED_ZELENA,0);
+    //vTaskDelay(pdMS_TO_TICKS(2000));
+    //gpio_set_level(LED_CRVENA,0);
+    //gpio_set_level(LED_ZELENA,1);
+    //vTaskDelay(pdMS_TO_TICKS(2000));
   }
 }
 void sensor_task(void *pvParameters)
@@ -91,19 +200,20 @@ void sensor_task(void *pvParameters)
     esp_err_t vrednost = dht11_read_sensor(&senzor.temp, &senzor.vlaznost);
     if(vrednost !=ESP_OK)
     { 
+      senzor.ocitavanje = false;
       printf("Citanje senzora nije uspelo\n");
     }
 
    else{
     printf("Vrednost temperature i vlaznost vazduha je : %.1f %.1f\n", senzor.temp,
       senzor.vlaznost);
-
-      if(xQueueOverwrite(sensor_que,&senzor)==pdPASS)
+      senzor.ocitavanje = true;
+    }
+    if(xQueueOverwrite(sensor_que,&senzor)==pdPASS)
       printf("Slanje queuea je uspelo\n");
       else
       printf("Slanje queuea nije uspelo\n");
-    }
-    vTaskDelayUntil(&lastWake,period);
+      vTaskDelayUntil(&lastWake,period);
   }
 
 }
@@ -123,10 +233,16 @@ void app_main(void)
   }
   else
     printf("Inicijalizacija uspesna \n");
+  state_que = xQueueCreate(1,sizeof(stanje_sistema));
+  if(state_que==NULL)
+  {
+    printf("Kreiranje state que-a nije uspelo\n");
+    return;
+  }
   sensor_que = xQueueCreate(1,sizeof(struct podaci_sa_senzora));
   if(sensor_que==NULL)
   {
-    printf("Kreiranje queua-a nije uspelo\n");
+    printf("Kreiranje sensor queua-a nije uspelo\n");
     return;
   }
   BaseType_t status_buzzer = xTaskCreate(Buzzer_Task,"buzzer_task",2048,NULL,6,&buzzer_handle);
@@ -166,7 +282,10 @@ void app_main(void)
     {
       printf("control task nije kreiran\n");
     }
+
   }
+
+
  while(1)
  {
   //gpio_set_level(BUZZER_PIN,1);
