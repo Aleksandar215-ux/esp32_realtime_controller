@@ -7,28 +7,18 @@
 #include "gpio_utils.h"
 #include "dht11.h"
 #include "app_state.h"
+#include <string.h>
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
-struct podaci_sa_senzora
-{
-  float temp;
-  float vlaznost;
-};
-struct podaci_sa_senzora senzor;
+void provera_prethodnog_stanja(stanje_sistema staro_stanje, stanje_sistema trenutno);
 
-void control_Task(void *pvParameters)
+void provera_prethodnog_stanja(stanje_sistema staro_stanje, stanje_sistema trenutno)
 {
-  int brojac = 0;
-  poruka_sistema_t primljeno_stanje_sistema_temp;
-  fsm_t fsm_stanje = {STANJE_IDLE, 0};
-  int staro_stanje = fsm_stanje.stanje;
-  primljeno_stanje_sistema_temp.dogadjaj = DOGADJAJ_START;
-  machine_stepSteps(&fsm_stanje, primljeno_stanje_sistema_temp.dogadjaj, 0);
-  if (staro_stanje != fsm_stanje.stanje)
+  if (staro_stanje != trenutno)
   {
-    printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(fsm_stanje.stanje));
-    if (xQueueOverwrite(state_que, &fsm_stanje.stanje) == pdPASS)
+    printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(trenutno));
+    if (xQueueOverwrite(state_que, &trenutno) == pdPASS)
     {
       printf("slanje Queuea status je uspesno\n");
     }
@@ -37,6 +27,69 @@ void control_Task(void *pvParameters)
       printf("Slanje Queuea status je nesupesno\n");
     }
   }
+}
+
+void cli_task(void *pvParameters)
+{
+  poruka_sistema_t stanje_sistema;
+  int procitan_karakter;
+  char array[20];
+  int i = 0;
+  while (1)
+  {
+    procitan_karakter = getchar();
+    if(procitan_karakter==EOF)
+    {
+      vTaskDelay(pdMS_TO_TICKS(10));
+      continue;
+    }
+    if (procitan_karakter == '\n')
+    {
+      array[i] = '\0';
+      if (strcmp(array, "START") == 0)
+      {
+        stanje_sistema.temperatura = 0;
+        stanje_sistema.dogadjaj = DOGADJAJ_START;
+        if (xQueueSend(sensor_que, &stanje_sistema, pdMS_TO_TICKS(1000)) == pdPASS)
+        {
+          printf("Slanje queua sistema dogadjaja je uspelo\n");
+        }
+        else
+        {
+          printf("Slanje queuea sistema dogadjaja nije uspelo");
+        }
+      }
+      else if (strcmp(array, "RESET") == 0)
+      {
+        stanje_sistema.temperatura = 0;
+        stanje_sistema.dogadjaj = DOGADJAJ_RESET;
+        if(xQueueSend(sensor_que, &stanje_sistema, pdMS_TO_TICKS(1000))==pdPASS)
+        {
+          printf("Slanje queua sistema dogadjaja je uspelo\n");
+        }
+         else
+        {
+          printf("Slanje queuea sistema dogadjaja nije uspelo");
+        }
+      }
+      i = 0;
+    }
+    else if (i < 19)
+    {
+      array[i] = procitan_karakter;
+      i++;
+    }
+  }
+}
+void control_Task(void *pvParameters)
+{
+  int brojac = 0;
+  poruka_sistema_t primljeno_stanje_sistema_temp;
+  fsm_t fsm_stanje = {STANJE_IDLE, 0};
+  stanje_sistema staro_stanje = fsm_stanje.stanje;
+  primljeno_stanje_sistema_temp.dogadjaj = DOGADJAJ_START;
+  machine_stepSteps(&fsm_stanje, primljeno_stanje_sistema_temp.dogadjaj, 0);
+  provera_prethodnog_stanja(staro_stanje, fsm_stanje.stanje);
   printf("Stanje sistema je:%s,Dogadjaj sistema je:%s, Brojac je:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
   while (1)
   {
@@ -52,20 +105,7 @@ void control_Task(void *pvParameters)
       printf("Prijem te je uspeo\n Primljena temp je %.1f\n", primljeno_stanje_sistema_temp.temperatura);
       staro_stanje = fsm_stanje.stanje;
       machine_stepSteps(&fsm_stanje, primljeno_stanje_sistema_temp.dogadjaj, primljeno_stanje_sistema_temp.temperatura);
-      if (staro_stanje != fsm_stanje.stanje)
-      {
-        printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(fsm_stanje.stanje));
-        if (xQueueOverwrite(state_que, &fsm_stanje.stanje) == pdPASS)
-        {
-          printf("slanje Queuea status je uspesno\n");
-        }
-        else
-        {
-          printf("Slanje Queuea status je nesupesno\n");
-        }
-
-        
-      }
+      provera_prethodnog_stanja(staro_stanje, fsm_stanje.stanje);
       printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
     }
     else
@@ -186,7 +226,7 @@ void sensor_task(void *pvParameters)
       printf("Vrednost temperature i vlaznost vazduha je : %.1f %.1f,dogadjaj_sistema:%s\n", poruka_sistema.temperatura,
              vlaznost, ime_dogadjaja(poruka_sistema.dogadjaj));
     }
-    if (xQueueOverwrite(sensor_que, &poruka_sistema) == pdPASS)
+    if (xQueueSend(sensor_que, &poruka_sistema,pdMS_TO_TICKS(1000)) == pdPASS)
       printf("Slanje queuea je uspelo\n");
     else
       printf("Slanje queuea nije uspelo\n");
@@ -202,6 +242,7 @@ void app_main(void)
   TaskHandle_t led_dioda_handle = NULL;
   TaskHandle_t buzzer_handle = NULL;
   TaskHandle_t control_handle = NULL;
+  TaskHandle_t cli_handle = NULL;
   if (zelena != ESP_OK || crvena != ESP_OK || bazer != ESP_OK)
   {
     printf("Inicijalizacija neuspesna \n");
@@ -215,11 +256,20 @@ void app_main(void)
     printf("Kreiranje state que-a nije uspelo\n");
     return;
   }
-  sensor_que = xQueueCreate(1, sizeof(poruka_sistema_t));
+  sensor_que = xQueueCreate(5, sizeof(poruka_sistema_t));
   if (sensor_que == NULL)
   {
     printf("Kreiranje sensor queua-a nije uspelo\n");
     return;
+  }
+  BaseType_t stauts_cli = xTaskCreate(cli_task, "CLI_task", 2048, NULL, 2, &cli_handle);
+  if (stauts_cli == pdPASS)
+  {
+    printf("Task cli je kreiran\n");
+  }
+  else
+  {
+    printf("Task cli nije kreiran\n");
   }
   BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, NULL, 6, &buzzer_handle);
   if (status_buzzer == pdPASS)

@@ -1,4 +1,5 @@
 #include "app_state.h"
+
 const char *ime_stanja(stanje_sistema stanje)
 {
   switch (stanje)
