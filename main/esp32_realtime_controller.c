@@ -12,6 +12,7 @@
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
 QueueHandle_t state_buzzer_que;
+QueueHandle_t status_que;
 
 void provera_i_slanje_prethodnog_stanja(stanje_sistema staro_stanje, stanje_sistema trenutno)
 {
@@ -40,6 +41,8 @@ void provera_i_slanje_prethodnog_stanja(stanje_sistema staro_stanje, stanje_sist
 void cli_task(void *pvParameters)
 {
   poruka_sistema_t poruka_sistema;
+  status_sistema_t status_sistema;
+  float poslednja_ispravna_temperatura = 0;
   int procitan_karakter;
   char array[20];
   int i = 0;
@@ -77,7 +80,25 @@ void cli_task(void *pvParameters)
         }
         else
         {
-          printf("Slanje queuea sistema dogadjaja nije uspelo");
+          printf("Slanje queuea sistema dogadjaja nije uspelo\n");
+        }
+      }
+      else if(strcmp(array,"STATUS")==0)
+      {
+        if(xQueuePeek(status_que,&status_sistema,0)==pdPASS) //nema potrebe da ceka jer samo gleda podatak, ne menja ga
+        {
+          if(status_sistema.dogadjaj==DOGADJAJ_GRESKA_SENZORA)
+          {
+            status_sistema.temperatura = poslednja_ispravna_temperatura;
+          }
+        poslednja_ispravna_temperatura = status_sistema.temperatura;
+        printf("Status sistema je:Stanje:%s, Dogadjaj:%s, Temperatura: %.1f, Brojac: %d \n", 
+        ime_stanja(status_sistema.stanje),ime_dogadjaja(status_sistema.dogadjaj),status_sistema.temperatura,status_sistema.brojac_gresaka);
+        
+        }
+        else
+        {
+          printf("Status sistema: Jos nema dostupnih podataka\n");
         }
       }
       else
@@ -99,6 +120,7 @@ void control_Task(void *pvParameters)
   poruka_sistema_t primljeno_stanje_sistema_temp;
   fsm_t fsm_stanje = {STANJE_IDLE, 0};
   stanje_sistema staro_stanje = fsm_stanje.stanje;
+  status_sistema_t status;
   printf("Stanje sistema je:%s, Brojac je:%d\n", ime_stanja(fsm_stanje.stanje), fsm_stanje.brojac_gresaka);
   while (1)
   {
@@ -114,6 +136,18 @@ void control_Task(void *pvParameters)
       printf("Prijem te je uspeo\n Primljena temp je %.1f\n", primljeno_stanje_sistema_temp.temperatura);
       staro_stanje = fsm_stanje.stanje;
       machine_stepSteps(&fsm_stanje, primljeno_stanje_sistema_temp.dogadjaj, primljeno_stanje_sistema_temp.temperatura);
+      status.stanje = fsm_stanje.stanje;
+      status.brojac_gresaka = fsm_stanje.brojac_gresaka;
+      status.dogadjaj = primljeno_stanje_sistema_temp.dogadjaj;
+      status.temperatura = primljeno_stanje_sistema_temp.temperatura;
+      if(xQueueOverwrite(status_que,&status) == pdPASS)
+      {
+        printf("slanje status queua uspesno\n");
+      }
+      else
+      {
+        printf("slanje status queuea nije uspesno\n");
+      }
       provera_i_slanje_prethodnog_stanja(staro_stanje, fsm_stanje.stanje);
       printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
     }
@@ -303,6 +337,7 @@ void app_main(void)
   TaskHandle_t buzzer_handle = NULL;
   TaskHandle_t control_handle = NULL;
   TaskHandle_t cli_handle = NULL;
+  TaskHandle_t status_handle = NULL;
   if (zelena != ESP_OK || crvena != ESP_OK || bazer != ESP_OK)
   {
     printf("Inicijalizacija neuspesna \n");
@@ -310,6 +345,16 @@ void app_main(void)
   }
   else
     printf("Inicijalizacija uspesna \n");
+  status_que = xQueueCreate(1,sizeof(status_sistema_t));
+  if(status_que ==NULL)
+  {
+    printf("Kreiranje statusa queua nije uspelo\n");
+    return;
+  }
+  else
+  {
+    printf("Kreiranje status queua je uspelo\n");
+  }
   state_buzzer_que = xQueueCreate(1, sizeof(stanje_sistema));
   if (state_buzzer_que == NULL)
   {

@@ -30,6 +30,13 @@ typedef struct
  dogadaj_sistema dogadjaj;
  float temperatura;
 } poruka_sistema_t;
+typedef struct 
+{
+ float temperatura;
+ stanje_sistema stanje;
+ dogadaj_sistema dogadjaj;
+ int brojac_gresaka;
+} status_sistema_t;
 
 void machine_stepSteps(fsm_t *fsm, dogadaj_sistema dogadjaj,float temperatura);
 const char *ime_stanja(stanje_sistema stanje);
