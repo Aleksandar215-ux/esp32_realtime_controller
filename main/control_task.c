@@ -1,0 +1,78 @@
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
+#include "app_state.h"
+#include <stdbool.h>
+#include "gpio_utils.h"
+#include "control_task.h"
+
+void control_Task(void *pvParameters)
+{
+  control_queues_t *control_queues = (control_queues_t *)pvParameters;
+  int brojac = 0;
+  poruka_sistema_t primljeno_stanje_sistema_temp;
+  fsm_t fsm_stanje = {STANJE_IDLE, 0};
+  stanje_sistema staro_stanje = fsm_stanje.stanje;
+  status_sistema_t status;
+  printf("Stanje sistema je:%s, Brojac je:%d\n", ime_stanja(fsm_stanje.stanje), fsm_stanje.brojac_gresaka);
+  while (1)
+  {
+    brojac++;
+    if (brojac >= 5)
+    {
+      printf("Preostalo stack memorije control taska: %u bajtova\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
+      brojac = 0;
+    }
+    if (xQueueReceive(control_queues->sensor_que, &primljeno_stanje_sistema_temp, pdMS_TO_TICKS(5000)) == pdPASS)
+    {
+
+      printf("Prijem te je uspeo\n Primljena temp je %.1f\n", primljeno_stanje_sistema_temp.temperatura);
+      staro_stanje = fsm_stanje.stanje;
+      machine_stepSteps(&fsm_stanje, primljeno_stanje_sistema_temp.dogadjaj, primljeno_stanje_sistema_temp.temperatura);
+      status.stanje = fsm_stanje.stanje;
+      status.brojac_gresaka = fsm_stanje.brojac_gresaka;
+      status.dogadjaj = primljeno_stanje_sistema_temp.dogadjaj;
+      status.temperatura = primljeno_stanje_sistema_temp.temperatura;
+      if(xQueueOverwrite(control_queues->status_que,&status) == pdPASS)
+      {
+        printf("slanje status queua uspesno\n");
+      }
+      else
+      {
+        printf("slanje status queuea nije uspesno\n");
+      }
+      provera_i_slanje_prethodnog_stanja(control_queues,staro_stanje, fsm_stanje.stanje);
+      printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
+    }
+    else
+    {
+
+      printf("Prijem temp i vlaznosti nije uspeo iz queuea\n");
+    }
+  }
+}
+void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje_sistema staro_stanje, stanje_sistema trenutno)
+{
+  if (staro_stanje != trenutno)
+  {
+    printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(trenutno));
+    if(xQueueOverwrite(control_queues->state_buzzer_que,&trenutno)==pdPASS)
+    {
+      printf("slanje Queuea bazera je uspesno\n");
+    }
+    else
+    {
+      printf("Slanje queuea bazera nije uspesno\n");
+    }
+    if (xQueueOverwrite(control_queues->state_que, &trenutno) == pdPASS)
+    {
+      printf("slanje Queuea status je uspesno\n");
+    }
+    else
+    {
+      printf("Slanje Queuea status je nesupesno\n");
+    }
+  }
+}
+
