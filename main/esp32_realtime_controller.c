@@ -8,6 +8,7 @@
 #include "dht11.h"
 #include "app_state.h"
 #include <string.h>
+#include "sensor_task.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
@@ -291,42 +292,7 @@ void LED_Task(void *pvParameters)
     // vTaskDelay(pdMS_TO_TICKS(2000));
   }
 }
-void sensor_task(void *pvParameters)
-{
-  float vlaznost = 0;
-  poruka_sistema_t poruka_sistema;
-  TickType_t lastWake = xTaskGetTickCount();
-  const TickType_t period = pdMS_TO_TICKS(2000);
-  int brojac = 0;
-  while (1)
-  {
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Slobodan stack sensor_taska u bajtovima je : %u u bajtovima\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
-    esp_err_t vrednost = dht11_read_sensor(&poruka_sistema.temperatura, &vlaznost);
-    if (vrednost != ESP_OK)
-    {
-      poruka_sistema.dogadjaj = DOGADJAJ_GRESKA_SENZORA;
-      printf("Citanje senzora nije uspelo\n");
-      poruka_sistema.temperatura = 0;
-    }
 
-    else
-    {
-      poruka_sistema.dogadjaj = DOGADJAJ_MERENJE;
-      printf("Vrednost temperature i vlaznost vazduha je : %.1f %.1f,dogadjaj_sistema:%s\n", poruka_sistema.temperatura,
-             vlaznost, ime_dogadjaja(poruka_sistema.dogadjaj));
-    }
-    if (xQueueSend(sensor_que, &poruka_sistema, pdMS_TO_TICKS(1000)) == pdPASS)
-      printf("Slanje queuea je uspelo\n");
-    else
-      printf("Slanje queuea nije uspelo\n");
-    vTaskDelayUntil(&lastWake, period);
-  }
-}
 void app_main(void)
 {
   esp_err_t bazer = init_gpio(BUZZER_PIN);
@@ -400,7 +366,7 @@ void app_main(void)
   {
     printf("Task led_dioda nije kreiran\n");
   }
-  BaseType_t status_senzor = xTaskCreate(sensor_task, "temp and humidity sensor", 2048, NULL, 5, &sensor_handle);
+  BaseType_t status_senzor = xTaskCreate(sensor_task, "temp and humidity sensor", 2048, sensor_que, 5, &sensor_handle);
   if (status_senzor == pdPASS)
   {
     printf("Task sensor je kreiran\n");
