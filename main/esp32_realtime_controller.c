@@ -10,6 +10,7 @@
 #include <string.h>
 #include "sensor_task.h"
 #include "led_task.h"
+#include "buzzer_task.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
@@ -160,74 +161,6 @@ void control_Task(void *pvParameters)
     }
   }
 }
-void Buzzer_Task(void *pvParameters)
-{
-  stanje_sistema primljeno_stanje = STANJE_IDLE;
-  int brojac = 0;
-  bool bazer = false;
-  BaseType_t novo_stanje = 0;
-  while (1)
-  {
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Preostalo stack memorije bazera: %u bajtova\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
-    novo_stanje = xQueueReceive(state_buzzer_que, &primljeno_stanje, pdMS_TO_TICKS(500));
-    if (novo_stanje == pdPASS)
-    {
-      printf("Queue state buzzer je primljen\n. Stanje sistema je %d\n", primljeno_stanje);
-    }
-    else
-    {
-      printf("queue state buzzer nije primljen\n");
-    }
-    if (novo_stanje == pdPASS)
-    { 
-      if (primljeno_stanje == STANJE_IDLE)
-      {
-        gpio_set_level(BUZZER_PIN, 0);
-        bazer = false;
-      }
-      else if (primljeno_stanje == STANJE_RUNNING)
-      {
-        gpio_set_level(BUZZER_PIN, 0);
-        bazer = false;
-      }
-      else if (primljeno_stanje == STANJE_WARNING) //priprema za treperenje, ako nema poruke narednih 500ms upada u else if(novo_stanje==pdFalse)
-      {
-        gpio_set_level(BUZZER_PIN,0);
-        bazer = false;
-      }
-      else if (primljeno_stanje == STANJE_FAULT)
-      {
-          gpio_set_level(BUZZER_PIN, 1);
-          bazer = true;
-      }
-    }
-    else if (novo_stanje == pdFALSE)
-    {
-      if(primljeno_stanje == STANJE_WARNING) //treperenje bazera
-      {
-        if (bazer == true)
-        {
-          gpio_set_level(BUZZER_PIN, 0);
-          bazer = false;
-        }
-        else if (bazer == false)
-        {
-          gpio_set_level(BUZZER_PIN, 1);
-          bazer = true;
-        }
-      }
-    }
-    // gpio_set_level(BUZZER_PIN,1);
-    // vTaskDelay(pdMS_TO_TICKS(1000));
-    // gpio_set_level(BUZZER_PIN, 0);
-    // vTaskDelay(pdMS_TO_TICKS(3000));
-  }
-}
 
 
 void app_main(void)
@@ -285,7 +218,7 @@ void app_main(void)
   {
     printf("Task cli nije kreiran\n");
   }
-  BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, NULL, 6, &buzzer_handle);
+  BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, state_buzzer_que, 6, &buzzer_handle);
   if (status_buzzer == pdPASS)
   {
     printf("Task bazzer je kreiran\n");
