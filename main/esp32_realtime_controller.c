@@ -9,6 +9,7 @@
 #include "app_state.h"
 #include <string.h>
 #include "sensor_task.h"
+#include "led_task.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
@@ -227,71 +228,7 @@ void Buzzer_Task(void *pvParameters)
     // vTaskDelay(pdMS_TO_TICKS(3000));
   }
 }
-void LED_Task(void *pvParameters)
-{
-  stanje_sistema primljeno_stanje = STANJE_IDLE;
-  int brojac = 0;
-  bool crvena = false;
-  while (1)
-  {
 
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Preostalo stacka led_taska je : %u u bajtovima\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
-    if (xQueueReceive(state_que, &primljeno_stanje, pdMS_TO_TICKS(1000)) == pdPASS)
-    {
-      printf("Queue-e state_machine je primljen.\n Stanje sistema je:%d\n", primljeno_stanje);
-    }
-    else
-    {
-      printf("Queue- state machine nije primljen \n");
-    }
-
-    if (primljeno_stanje == STANJE_IDLE)
-    {
-      gpio_set_level(LED_CRVENA, 0);
-      gpio_set_level(LED_ZELENA, 0);
-      crvena = false;
-    }
-    else if (primljeno_stanje == STANJE_RUNNING)
-    {
-      gpio_set_level(LED_CRVENA, 0);
-      gpio_set_level(LED_ZELENA, 1);
-      crvena = false;
-    }
-    else if (primljeno_stanje == STANJE_FAULT)
-    {
-
-      gpio_set_level(LED_CRVENA, 1);
-      gpio_set_level(LED_ZELENA, 0);
-      crvena = false;
-    }
-    else if (primljeno_stanje == STANJE_WARNING)
-    {
-      gpio_set_level(LED_ZELENA, 0);
-      if (crvena == true)
-      {
-        gpio_set_level(LED_CRVENA, 1);
-        crvena = false;
-      }
-      else if (crvena == false)
-      {
-        gpio_set_level(LED_CRVENA, 0);
-        crvena = true;
-      }
-      vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-    // gpio_set_level(LED_CRVENA,1);
-    // gpio_set_level(LED_ZELENA,0);
-    // vTaskDelay(pdMS_TO_TICKS(2000));
-    // gpio_set_level(LED_CRVENA,0);
-    // gpio_set_level(LED_ZELENA,1);
-    // vTaskDelay(pdMS_TO_TICKS(2000));
-  }
-}
 
 void app_main(void)
 {
@@ -357,7 +294,7 @@ void app_main(void)
   {
     printf("taks bazer nije kreiran\n");
   }
-  BaseType_t status_led = xTaskCreate(LED_Task, "led_dioda", 2048, NULL, 4, &led_dioda_handle);
+  BaseType_t status_led = xTaskCreate(LED_Task, "led_dioda", 2048, state_que, 4, &led_dioda_handle);
   if (status_led == pdPASS)
   {
     printf("Task led_dioda kreiran\n");

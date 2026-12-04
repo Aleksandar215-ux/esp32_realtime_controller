@@ -1,2 +1,2 @@
-idf_component_register(SRCS "sensor_task.c" "app_state.c" "dht11.c" "gpio_utils.c" "esp32_realtime_controller.c"
+idf_component_register(SRCS "led_task.c" "sensor_task.c" "app_state.c" "dht11.c" "gpio_utils.c" "esp32_realtime_controller.c"
                     INCLUDE_DIRS ".")
