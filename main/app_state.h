@@ -36,6 +36,8 @@ typedef struct
  stanje_sistema stanje;
  dogadaj_sistema dogadjaj;
  int brojac_gresaka;
+ bool ima_merenje;
+
 } status_sistema_t;
 
 void machine_stepSteps(fsm_t *fsm, dogadaj_sistema dogadjaj,float temperatura);
