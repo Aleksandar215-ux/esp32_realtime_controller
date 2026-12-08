@@ -11,17 +11,9 @@ void LED_Task(void *pvParameters)
 {
   QueueHandle_t red = (QueueHandle_t)pvParameters;
   stanje_sistema primljeno_stanje = STANJE_IDLE;
-  int brojac = 0;
   bool crvena = false;
   while (1)
   {
-
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Preostalo stacka led_taska je : %u u bajtovima\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
     if (xQueueReceive(red, &primljeno_stanje, pdMS_TO_TICKS(1000)) == pdPASS)
     {
       printf("Queue-e state_machine je primljen.\n Stanje sistema je:%d\n", primljeno_stanje);

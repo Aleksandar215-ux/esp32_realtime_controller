@@ -10,7 +10,6 @@
 void control_Task(void *pvParameters)
 {
   control_queues_t *control_queues = (control_queues_t *)pvParameters;
-  int brojac = 0;
   poruka_sistema_t primljeno_stanje_sistema_temp;
   fsm_t fsm_stanje = {STANJE_IDLE, 0};
   stanje_sistema staro_stanje = fsm_stanje.stanje;
@@ -20,12 +19,7 @@ void control_Task(void *pvParameters)
   float poslednja_ispravna_temp = 0;
   while (1)
   {
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Preostalo stack memorije control taska: %u bajtova\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
+    
     if (xQueueReceive(control_queues->sensor_que, &primljeno_stanje_sistema_temp, pdMS_TO_TICKS(5000)) == pdPASS)
     {
 

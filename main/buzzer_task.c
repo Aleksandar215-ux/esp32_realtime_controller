@@ -11,17 +11,10 @@ void Buzzer_Task(void *pvParameters)
 {
   QueueHandle_t red = (QueueHandle_t)pvParameters;  
   stanje_sistema primljeno_stanje = STANJE_IDLE;
-  int brojac = 0;
   bool bazer = false;
   BaseType_t novo_stanje = 0;
   while (1)
   {
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Preostalo stack memorije bazera: %u bajtova\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
     novo_stanje = xQueueReceive(red, &primljeno_stanje, pdMS_TO_TICKS(500));
     if (novo_stanje == pdPASS)
     {

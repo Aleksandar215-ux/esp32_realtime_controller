@@ -13,6 +13,7 @@
 #include "buzzer_task.h"
 #include "control_task.h"
 #include "cli_task.h"
+#include "diagnostic_task.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
@@ -30,7 +31,7 @@ void app_main(void)
   TaskHandle_t buzzer_handle = NULL;
   TaskHandle_t control_handle = NULL;
   TaskHandle_t cli_handle = NULL;
-  TaskHandle_t status_handle = NULL;
+  TaskHandle_t diagnostic_handle = NULL;
   if (zelena != ESP_OK || crvena != ESP_OK || bazer != ESP_OK)
   {
     printf("Inicijalizacija neuspesna \n");
@@ -66,8 +67,8 @@ void app_main(void)
     printf("Kreiranje sensor queua-a nije uspelo\n");
     return;
   }
- 
-  static control_queues_t control_queues;
+  
+  static control_queues_t control_queues;   // static zato sto kad je funkcija app_main zavrsi lokalna promenljiva nema zagarntovan zivotni vek, a treba da radi u drugim taskovima
   control_queues.sensor_que = sensor_que;
   control_queues.status_que = status_que;
   control_queues.state_que = state_que;
@@ -81,8 +82,9 @@ void app_main(void)
   else
   {
     printf("taks bazer nije kreiran\n");
+    return;
   }
-  BaseType_t stauts_cli = xTaskCreate(cli_task, "CLI_task", 4096, &control_queues, 2, &cli_handle);
+  BaseType_t stauts_cli = xTaskCreate(cli_task, "CLI_task", 2048, &control_queues, 2, &cli_handle);
   if (stauts_cli == pdPASS)
   {
     printf("Task cli je kreiran\n");
@@ -90,8 +92,9 @@ void app_main(void)
   else
   {
     printf("Task cli nije kreiran\n");
+    return;
   }
-  BaseType_t status_led = xTaskCreate(LED_Task, "led_dioda", 2048, state_que, 4, &led_dioda_handle);
+  BaseType_t status_led = xTaskCreate(LED_Task, "led_dioda_task", 2048, state_que, 4, &led_dioda_handle);
   if (status_led == pdPASS)
   {
     printf("Task led_dioda kreiran\n");
@@ -99,8 +102,9 @@ void app_main(void)
   else
   {
     printf("Task led_dioda nije kreiran\n");
+    return;
   }
-  BaseType_t status_senzor = xTaskCreate(sensor_task, "temp and humidity sensor", 2048, sensor_que, 5, &sensor_handle);
+  BaseType_t status_senzor = xTaskCreate(sensor_task, "sensor_task", 2048, sensor_que, 5, &sensor_handle);
   if (status_senzor == pdPASS)
   {
     printf("Task sensor je kreiran\n");
@@ -108,8 +112,9 @@ void app_main(void)
   else
   {
     printf("task sensor nije kreiran\n");
+    return;
   }
-  BaseType_t status_control = xTaskCreate(control_Task, "control queue task", 2048, &control_queues, 3, &control_handle);
+  BaseType_t status_control = xTaskCreate(control_Task, "control_task", 2048, &control_queues, 3, &control_handle);
   {
     if (status_control == pdPASS)
     {
@@ -118,8 +123,28 @@ void app_main(void)
     else
     {
       printf("control task nije kreiran\n");
+      return;
     }
   }
+  static diagnostic_handles_t diagnostic_handles;
+  diagnostic_handles.sensor_handle = sensor_handle;
+  diagnostic_handles.buzzer_handle = buzzer_handle;
+  diagnostic_handles.cli_handle = cli_handle;
+  diagnostic_handles.led_dioda_handle = led_dioda_handle;
+  diagnostic_handles.control_handle = control_handle;
+  BaseType_t diagnostic_control = xTaskCreate(diagnostic_task,"diagnostic control task",2048, &diagnostic_handles,1,&diagnostic_handle);
+  {
+    if(diagnostic_control==pdPASS)
+    {
+      printf("Diagnostic task je kreiran\n");
+    }
+    else
+    {
+      printf("Diagnostic task nije kreiran\n");
+    }
+  }
+  
+
 
   while (1)
   {

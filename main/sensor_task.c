@@ -11,15 +11,10 @@ void sensor_task(void *pvParameters)
   poruka_sistema_t poruka_sistema;
   TickType_t lastWake = xTaskGetTickCount();
   const TickType_t period = pdMS_TO_TICKS(2000);
-  int brojac = 0;
+
   while (1)
   {
-    brojac++;
-    if (brojac >= 5)
-    {
-      printf("Slobodan stack sensor_taska u bajtovima je : %u u bajtovima\n", (unsigned)uxTaskGetStackHighWaterMark(NULL));
-      brojac = 0;
-    }
+    
     esp_err_t vrednost = dht11_read_sensor(&poruka_sistema.temperatura, &vlaznost);
     if (vrednost != ESP_OK)
     {
