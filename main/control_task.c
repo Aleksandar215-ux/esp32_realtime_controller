@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include "gpio_utils.h"
 #include "control_task.h"
+#include "diagnostic_brojac.h"
 
 void control_Task(void *pvParameters)
 {
@@ -19,7 +20,7 @@ void control_Task(void *pvParameters)
   float poslednja_ispravna_temp = 0;
   while (1)
   {
-    
+
     if (xQueueReceive(control_queues->sensor_que, &primljeno_stanje_sistema_temp, pdMS_TO_TICKS(5000)) == pdPASS)
     {
 
@@ -31,9 +32,16 @@ void control_Task(void *pvParameters)
       status.dogadjaj = primljeno_stanje_sistema_temp.dogadjaj;
       if (primljeno_stanje_sistema_temp.dogadjaj == DOGADJAJ_MERENJE)
       {
+
         poslednja_ispravna_temp = primljeno_stanje_sistema_temp.temperatura;
         ima_merenje = true;
+        brojac_uvecavanje(DIAG_BROJ_MERENJA);
       }
+      else if (primljeno_stanje_sistema_temp.dogadjaj == DOGADJAJ_GRESKA_SENZORA)
+      {
+        brojac_uvecavanje(DIAG_BROJ_GRESAKA_SENZORA);
+      }
+
       status.temperatura = poslednja_ispravna_temp;
       status.ima_merenje = ima_merenje;
 
@@ -45,6 +53,7 @@ void control_Task(void *pvParameters)
       else
       {
         printf("slanje status queuea nije uspesno\n");
+        
       }
       provera_i_slanje_prethodnog_stanja(control_queues, staro_stanje, fsm_stanje.stanje);
       printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
@@ -60,7 +69,12 @@ void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje
 {
   if (staro_stanje != trenutno)
   {
+    brojac_uvecavanje(DIAG_BROJ_PRELAZA_STANJA);
     printf("Doslo je do promene stanja iz %s -> %s\n", ime_stanja(staro_stanje), ime_stanja(trenutno));
+    if (trenutno == STANJE_WARNING)
+      brojac_uvecavanje(DIAG_BROJ_WARNING);
+    else if (trenutno == STANJE_FAULT)
+      brojac_uvecavanje(DIAG_BROJ_FAULT);
     if (xQueueOverwrite(control_queues->state_buzzer_que, &trenutno) == pdPASS)
     {
       printf("slanje Queuea bazera je uspesno\n");
@@ -68,6 +82,7 @@ void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje
     else
     {
       printf("Slanje queuea bazera nije uspesno\n");
+      
     }
     if (xQueueOverwrite(control_queues->state_que, &trenutno) == pdPASS)
     {
@@ -76,6 +91,7 @@ void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje
     else
     {
       printf("Slanje Queuea status je nesupesno\n");
+     
     }
   }
 }

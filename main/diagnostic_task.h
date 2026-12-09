@@ -16,4 +16,6 @@ typedef struct
 } diagnostic_handles_t;
 
 void diagnostic_task(void *pvParameters);
+void status_brojaca(void);
+void ispis_stack(TaskHandle_t task);
 #endif

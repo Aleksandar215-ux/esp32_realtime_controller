@@ -14,6 +14,7 @@
 #include "control_task.h"
 #include "cli_task.h"
 #include "diagnostic_task.h"
+#include "diagnostic_brojac.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
@@ -67,7 +68,15 @@ void app_main(void)
     printf("Kreiranje sensor queua-a nije uspelo\n");
     return;
   }
-  
+  if(diagnostic_init() == true)
+  {
+    printf("Semafor je pravilno kreiran\n");
+  }
+  else
+  {
+    printf("Semafor nije uspesno kreiran\n");
+    return;
+  }
   static control_queues_t control_queues;   // static zato sto kad je funkcija app_main zavrsi lokalna promenljiva nema zagarntovan zivotni vek, a treba da radi u drugim taskovima
   control_queues.sensor_que = sensor_que;
   control_queues.status_que = status_que;

@@ -4,6 +4,7 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "app_state.h"
+#include"diagnostic_brojac.h"
 void sensor_task(void *pvParameters)
 {
   QueueHandle_t red = (QueueHandle_t)pvParameters;
@@ -32,7 +33,10 @@ void sensor_task(void *pvParameters)
     if (xQueueSend(red, &poruka_sistema, pdMS_TO_TICKS(1000)) == pdPASS)
       printf("Slanje queuea je uspelo\n");
     else
+    { 
+      brojac_uvecavanje(DIAG_BROJ_GRESAKA_KOMUNIKACIJE);
       printf("Slanje queuea nije uspelo\n");
+    }
     vTaskDelayUntil(&lastWake, period);
   }
 }

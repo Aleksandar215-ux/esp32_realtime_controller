@@ -8,7 +8,8 @@
 #include "gpio_utils.h"
 #include "control_task.h"
 #include <string.h>
-#include <cli_task.h>
+#include "cli_task.h"
+#include "diagnostic_brojac.h"
 
 void cli_task(void *pvParameters)
 {
@@ -40,6 +41,7 @@ void cli_task(void *pvParameters)
         else
         {
           printf("Slanje queuea sistema dogadjaja nije uspelo");
+          brojac_uvecavanje(DIAG_BROJ_GRESAKA_KOMUNIKACIJE);
         }
       }
       else if (strcmp(array, "RESET") == 0)
@@ -52,6 +54,7 @@ void cli_task(void *pvParameters)
         }
         else
         {
+          brojac_uvecavanje(DIAG_BROJ_GRESAKA_KOMUNIKACIJE);
           printf("Slanje queuea sistema dogadjaja nije uspelo\n");
         }
       }
