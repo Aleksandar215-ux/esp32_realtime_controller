@@ -11,6 +11,7 @@ typedef struct
     QueueHandle_t status_que;
     QueueHandle_t state_que;
     QueueHandle_t state_buzzer_que;
+    EventGroupHandle_t status_event;
 
 } control_queues_t;
 void control_Task(void *pvParameters);

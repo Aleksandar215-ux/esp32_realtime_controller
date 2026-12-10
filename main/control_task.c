@@ -7,6 +7,7 @@
 #include "gpio_utils.h"
 #include "control_task.h"
 #include "diagnostic_brojac.h"
+#include "freertos/event_groups.h"
 
 void control_Task(void *pvParameters)
 {
@@ -75,23 +76,26 @@ void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje
       brojac_uvecavanje(DIAG_BROJ_WARNING);
     else if (trenutno == STANJE_FAULT)
       brojac_uvecavanje(DIAG_BROJ_FAULT);
-    if (xQueueOverwrite(control_queues->state_buzzer_que, &trenutno) == pdPASS)
-    {
-      printf("slanje Queuea bazera je uspesno\n");
-    }
-    else
-    {
-      printf("Slanje queuea bazera nije uspesno\n");
-      
-    }
-    if (xQueueOverwrite(control_queues->state_que, &trenutno) == pdPASS)
-    {
-      printf("slanje Queuea status je uspesno\n");
-    }
-    else
-    {
-      printf("Slanje Queuea status je nesupesno\n");
-     
-    }
+   
+  switch (trenutno)
+  {
+  case STANJE_IDLE:
+    xEventGroupClearBits(control_queues->status_event,EVENT_RUNNING | EVENT_WARNING | EVENT_FAULT);
+    break;
+  case STANJE_RUNNING:
+     xEventGroupSetBits(control_queues->status_event,EVENT_RUNNING);
+     xEventGroupClearBits(control_queues->status_event,EVENT_WARNING | EVENT_FAULT);
+  break;
+  case STANJE_WARNING:
+    xEventGroupSetBits(control_queues->status_event,EVENT_WARNING);
+    xEventGroupClearBits(control_queues->status_event,EVENT_RUNNING | EVENT_FAULT);
+  break;
+  case STANJE_FAULT:
+  xEventGroupSetBits(control_queues->status_event,EVENT_FAULT);
+  xEventGroupClearBits(control_queues->status_event,EVENT_WARNING | EVENT_RUNNING);
+  break;
+  default:
+    break;
+  }
   }
 }

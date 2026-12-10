@@ -15,11 +15,13 @@
 #include "cli_task.h"
 #include "diagnostic_task.h"
 #include "diagnostic_brojac.h"
+#include "freertos/event_groups.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
 QueueHandle_t state_buzzer_que;
 QueueHandle_t status_que;
+
 
 
 void app_main(void)
@@ -40,6 +42,17 @@ void app_main(void)
   }
   else
     printf("Inicijalizacija uspesna \n");
+
+  EventGroupHandle_t status_event = xEventGroupCreate();
+  if(status_event==NULL)
+  {
+    printf("Kreiranje eventa nije uspeolo\n");
+    return;
+  }
+  else
+  {
+    printf("Kreiranje eventa je uspelo\n");
+  }
   status_que = xQueueCreate(1,sizeof(status_sistema_t));
   if(status_que ==NULL)
   {
@@ -82,8 +95,9 @@ void app_main(void)
   control_queues.status_que = status_que;
   control_queues.state_que = state_que;
   control_queues.state_buzzer_que = state_buzzer_que;
+  control_queues.status_event = status_event;
   
-  BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, state_buzzer_que, 6, &buzzer_handle);
+  BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, &control_queues, 6, &buzzer_handle);  //bice &control_queues
   if (status_buzzer == pdPASS)
   {
     printf("Task bazzer je kreiran\n");
@@ -103,7 +117,7 @@ void app_main(void)
     printf("Task cli nije kreiran\n");
     return;
   }
-  BaseType_t status_led = xTaskCreate(LED_Task, "led_dioda_task", 2048, state_que, 4, &led_dioda_handle);
+  BaseType_t status_led = xTaskCreate(LED_Task, "led_dioda_task", 2048, &control_queues, 4, &led_dioda_handle);
   if (status_led == pdPASS)
   {
     printf("Task led_dioda kreiran\n");

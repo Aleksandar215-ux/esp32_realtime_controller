@@ -2,67 +2,65 @@
 #include "dht11.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/event_groups.h"
 #include "freertos/queue.h"
 #include "app_state.h"
 #include <stdbool.h>
 #include "gpio_utils.h"
+#include "control_task.h"
 
 void Buzzer_Task(void *pvParameters)
 {
-  QueueHandle_t red = (QueueHandle_t)pvParameters;  
-  stanje_sistema primljeno_stanje = STANJE_IDLE;
+  control_queues_t *control = (control_queues_t *)pvParameters;
   bool bazer = false;
-  BaseType_t novo_stanje = 0;
+  TickType_t poslednja_promena = 0;
+  bool prethodno_stanje_warning = false;
   while (1)
   {
-    novo_stanje = xQueueReceive(red, &primljeno_stanje, pdMS_TO_TICKS(500));
-    if (novo_stanje == pdPASS)
+    TickType_t trenutno = xTaskGetTickCount();
+    EventBits_t dogadjaj = xEventGroupGetBits(control->status_event);
+    if (dogadjaj & EVENT_FAULT)
     {
-      printf("Queue state buzzer je primljen\n. Stanje sistema je %d\n", primljeno_stanje);
+      gpio_set_level(BUZZER_PIN, 1);
+      bazer = true;
+      prethodno_stanje_warning = false;
     }
-    else
+    else if (dogadjaj & EVENT_RUNNING)
     {
-      printf("queue state buzzer nije primljen\n");
+      gpio_set_level(BUZZER_PIN, 0);
+      bazer = false;
+      prethodno_stanje_warning = false;
     }
-    if (novo_stanje == pdPASS)
-    { 
-      if (primljeno_stanje == STANJE_IDLE)
+    else if (dogadjaj & EVENT_WARNING)
+    {
+      if (prethodno_stanje_warning == false)
       {
-        gpio_set_level(BUZZER_PIN, 0);
-        bazer = false;
+        poslednja_promena = trenutno;
+        prethodno_stanje_warning = true;
       }
-      else if (primljeno_stanje == STANJE_RUNNING)
+      else if (trenutno - poslednja_promena >= pdMS_TO_TICKS(500))
       {
-        gpio_set_level(BUZZER_PIN, 0);
-        bazer = false;
-      }
-      else if (primljeno_stanje == STANJE_WARNING) //priprema za treperenje, ako nema poruke narednih 500ms upada u else if(novo_stanje==pdFalse)
-      {
-        gpio_set_level(BUZZER_PIN,0);
-        bazer = false;
-      }
-      else if (primljeno_stanje == STANJE_FAULT)
-      {
+        if (bazer == false)
+        {
           gpio_set_level(BUZZER_PIN, 1);
           bazer = true;
-      }
-    }
-    else if (novo_stanje == pdFALSE)
-    {
-      if(primljeno_stanje == STANJE_WARNING) //treperenje bazera
-      {
-        if (bazer == true)
+        }
+        else if (bazer == true)
         {
           gpio_set_level(BUZZER_PIN, 0);
           bazer = false;
         }
-        else if (bazer == false)
-        {
-          gpio_set_level(BUZZER_PIN, 1);
-          bazer = true;
-        }
+        poslednja_promena = trenutno;
       }
     }
+
+    else
+    {
+      gpio_set_level(BUZZER_PIN, 0);
+      bazer = false;
+      prethodno_stanje_warning = false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(100));
     // gpio_set_level(BUZZER_PIN,1);
     // vTaskDelay(pdMS_TO_TICKS(1000));
     // gpio_set_level(BUZZER_PIN, 0);
