@@ -13,46 +13,58 @@ void LED_Task(void *pvParameters)
 {
   control_queues_t *control_queues = (control_queues_t *)pvParameters;
   bool crvena = false;
+  TickType_t prethodno = 0;
+  bool prethodno_warning = false;
   while (1)
   {
-     EventBits_t dogadjaj = xEventGroupGetBits(control_queues->status_event);
+    TickType_t trenutno = xTaskGetTickCount();
+    EventBits_t dogadjaj = xEventGroupGetBits(control_queues->status_event);
     if (dogadjaj & EVENT_FAULT)
     {
 
       gpio_set_level(LED_CRVENA, 1);
       gpio_set_level(LED_ZELENA, 0);
       crvena = false;
-      vTaskDelay(pdMS_TO_TICKS(100));
+      prethodno_warning = false;
     }
     else if (dogadjaj & EVENT_WARNING)
     {
-      gpio_set_level(LED_ZELENA, 0);
-      if (crvena == true)
+      if (prethodno_warning == false)
       {
-        gpio_set_level(LED_CRVENA, 1);
-        crvena = false;
+        prethodno = trenutno;
+        prethodno_warning = true;
       }
-      else if (crvena == false)
+      else if (trenutno - prethodno >= pdMS_TO_TICKS(500))
       {
-        gpio_set_level(LED_CRVENA, 0);
-        crvena = true;
+        gpio_set_level(LED_ZELENA, 0);
+        if (crvena == true)
+        {
+          gpio_set_level(LED_CRVENA, 1);
+          crvena = false;
+        }
+        else if (crvena == false)
+        {
+          gpio_set_level(LED_CRVENA, 0);
+          crvena = true;
+        }
+        prethodno = trenutno;
       }
-      vTaskDelay(pdMS_TO_TICKS(1000));
     }
     else if (dogadjaj & EVENT_RUNNING)
     {
       gpio_set_level(LED_CRVENA, 0);
       gpio_set_level(LED_ZELENA, 1);
       crvena = false;
-      vTaskDelay(pdMS_TO_TICKS(100));
+      prethodno_warning = false;
     }
     else
     {
       gpio_set_level(LED_CRVENA, 0);
       gpio_set_level(LED_ZELENA, 0);
       crvena = false;
-      vTaskDelay(pdMS_TO_TICKS(100));
+      prethodno_warning = false;
     }
+    vTaskDelay(pdMS_TO_TICKS(100));
     // gpio_set_level(LED_CRVENA,1);
     // gpio_set_level(LED_ZELENA,0);
     // vTaskDelay(pdMS_TO_TICKS(2000));
