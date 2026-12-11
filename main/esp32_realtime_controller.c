@@ -16,11 +16,14 @@
 #include "diagnostic_task.h"
 #include "diagnostic_brojac.h"
 #include "freertos/event_groups.h"
+#include "button_task.h"
+
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
 QueueHandle_t state_buzzer_que;
 QueueHandle_t status_que;
+QueueHandle_t state_button;
 
 
 
@@ -35,6 +38,7 @@ void app_main(void)
   TaskHandle_t control_handle = NULL;
   TaskHandle_t cli_handle = NULL;
   TaskHandle_t diagnostic_handle = NULL;
+  TaskHandle_t button_handle = NULL;
   if (zelena != ESP_OK || crvena != ESP_OK || bazer != ESP_OK)
   {
     printf("Inicijalizacija neuspesna \n");
@@ -97,6 +101,15 @@ void app_main(void)
   control_queues.state_buzzer_que = state_buzzer_que;
   control_queues.status_event = status_event;
   
+  BaseType_t status_button_ = xTaskCreate(button_task, "button_task",2048, &control_queues,7,&button_handle);
+  if(status_button_ ==pdPASS)
+  {
+    printf("Task button je kreiran\n");
+  }
+  else
+  {
+    printf("Task button nije kreiran\n");
+  }
   BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, &control_queues, 6, &buzzer_handle);  //bice &control_queues
   if (status_buzzer == pdPASS)
   {
@@ -149,12 +162,14 @@ void app_main(void)
       return;
     }
   }
+  button_init(button_handle);
   static diagnostic_handles_t diagnostic_handles;
   diagnostic_handles.sensor_handle = sensor_handle;
   diagnostic_handles.buzzer_handle = buzzer_handle;
   diagnostic_handles.cli_handle = cli_handle;
   diagnostic_handles.led_dioda_handle = led_dioda_handle;
   diagnostic_handles.control_handle = control_handle;
+  diagnostic_handles.button_handle = button_handle;
   BaseType_t diagnostic_control = xTaskCreate(diagnostic_task,"diagnostic control task",2048, &diagnostic_handles,1,&diagnostic_handle);
   {
     if(diagnostic_control==pdPASS)

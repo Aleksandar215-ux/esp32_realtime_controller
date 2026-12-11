@@ -11,6 +11,7 @@ typedef struct
     QueueHandle_t status_que;
     QueueHandle_t state_que;
     QueueHandle_t state_buzzer_que;
+    QueueHandle_t state_button;
     EventGroupHandle_t status_event;
 
 } control_queues_t;

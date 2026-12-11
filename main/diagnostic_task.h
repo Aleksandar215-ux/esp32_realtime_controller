@@ -13,6 +13,7 @@ typedef struct
     TaskHandle_t buzzer_handle;
     TaskHandle_t control_handle;
     TaskHandle_t cli_handle;
+    TaskHandle_t button_handle;
 } diagnostic_handles_t;
 
 void diagnostic_task(void *pvParameters);

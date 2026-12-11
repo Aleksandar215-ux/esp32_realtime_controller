@@ -28,6 +28,7 @@ void diagnostic_task(void *pvParameters)
         ispis_stack(diagnostic->led_dioda_handle);
         ispis_stack(diagnostic->control_handle);
         ispis_stack(diagnostic->cli_handle);
+        ispis_stack(diagnostic->button_handle);
         printf("Trenutno slobodan heap:%u\n", (unsigned)esp_get_free_heap_size());
         printf("Najmanji slobodan heap:%u\n",(unsigned)esp_get_minimum_free_heap_size());
         vTaskDelayUntil(&last_wake,period);
