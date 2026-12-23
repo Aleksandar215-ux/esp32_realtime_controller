@@ -10,8 +10,6 @@ typedef struct
 {
     QueueHandle_t sensor_que;
     QueueHandle_t status_que;
-    QueueHandle_t state_que;
-    QueueHandle_t state_buzzer_que;
     QueueHandle_t state_button;
     EventGroupHandle_t status_event;
     TimerHandle_t timer_handle;

@@ -68,18 +68,6 @@ void app_main(void)
   {
     printf("Kreiranje status queua je uspelo\n");
   }
-  state_buzzer_que = xQueueCreate(1, sizeof(stanje_sistema));
-  if (state_buzzer_que == NULL)
-  {
-    printf("Kreiranje buzzer state que-a nije uspelo\n");
-    return;
-  }
-  state_que = xQueueCreate(1, sizeof(stanje_sistema));
-  if (state_que == NULL)
-  {
-    printf("Kreiranje state que-a nije uspelo\n");
-    return;
-  }
   sensor_que = xQueueCreate(5, sizeof(poruka_sistema_t));
   if (sensor_que == NULL)
   {
@@ -108,8 +96,6 @@ void app_main(void)
   static control_queues_t control_queues;   // static zato sto kad je funkcija app_main zavrsi lokalna promenljiva nema zagarntovan zivotni vek, a treba da radi u drugim taskovima
   control_queues.sensor_que = sensor_que;
   control_queues.status_que = status_que;
-  control_queues.state_que = state_que;
-  control_queues.state_buzzer_que = state_buzzer_que;
   control_queues.status_event = status_event;
   control_queues.timer_handle = timer_handle;
   
