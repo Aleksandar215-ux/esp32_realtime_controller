@@ -8,6 +8,7 @@
 #define EVENT_RUNNING (1u<<0)
 #define EVENT_WARNING (1u<<1)
 #define EVENT_FAULT   (1u<<2)
+#define EVENT_BLINK    (1u<<3)
 
 
 typedef enum{

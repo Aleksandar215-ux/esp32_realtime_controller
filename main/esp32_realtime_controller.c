@@ -39,6 +39,7 @@ void app_main(void)
   TaskHandle_t cli_handle = NULL;
   TaskHandle_t diagnostic_handle = NULL;
   TaskHandle_t button_handle = NULL;
+  TimerHandle_t timer_handle = NULL;
   if (zelena != ESP_OK || crvena != ESP_OK || bazer != ESP_OK)
   {
     printf("Inicijalizacija neuspesna \n");
@@ -94,13 +95,25 @@ void app_main(void)
     printf("Semafor nije uspesno kreiran\n");
     return;
   }
+   timer_handle = xTimerCreate("tajmer", pdMS_TO_TICKS(500),pdTRUE,(void*) status_event, led_timer_callback);
+  if(timer_handle ==NULL)
+  {
+    printf("tajmer nije uspesno kreiran\n");
+    return;
+  }
+  else
+  {
+    printf("Tajmer je uspesno kreiran\n");
+  }
   static control_queues_t control_queues;   // static zato sto kad je funkcija app_main zavrsi lokalna promenljiva nema zagarntovan zivotni vek, a treba da radi u drugim taskovima
   control_queues.sensor_que = sensor_que;
   control_queues.status_que = status_que;
   control_queues.state_que = state_que;
   control_queues.state_buzzer_que = state_buzzer_que;
   control_queues.status_event = status_event;
+  control_queues.timer_handle = timer_handle;
   
+ 
   BaseType_t status_button_ = xTaskCreate(button_task, "button_task",2048, &control_queues,7,&button_handle);
   if(status_button_ ==pdPASS)
   {

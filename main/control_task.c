@@ -9,6 +9,15 @@
 #include "diagnostic_brojac.h"
 #include "freertos/event_groups.h"
 
+void led_timer_callback(TimerHandle_t xTimer)
+{
+  EventGroupHandle_t status_event = (EventGroupHandle_t)pvTimerGetTimerID(xTimer);  //preuzima status_event
+
+  if ((xEventGroupGetBits(status_event) & EVENT_BLINK) != 0)          //ako je event_blink 1 gasi ga, dobija se naizmenicno treperenje bez flega
+    xEventGroupClearBits(status_event, EVENT_BLINK);
+  else 
+    xEventGroupSetBits(status_event, EVENT_BLINK);
+}
 void control_Task(void *pvParameters)
 {
   control_queues_t *control_queues = (control_queues_t *)pvParameters;
@@ -54,7 +63,6 @@ void control_Task(void *pvParameters)
       else
       {
         printf("slanje status queuea nije uspesno\n");
-        
       }
       provera_i_slanje_prethodnog_stanja(control_queues, staro_stanje, fsm_stanje.stanje);
       printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
@@ -76,26 +84,47 @@ void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje
       brojac_uvecavanje(DIAG_BROJ_WARNING);
     else if (trenutno == STANJE_FAULT)
       brojac_uvecavanje(DIAG_BROJ_FAULT);
-   
-  switch (trenutno)
-  {
-  case STANJE_IDLE:
-    xEventGroupClearBits(control_queues->status_event,EVENT_RUNNING | EVENT_WARNING | EVENT_FAULT);
-    break;
-  case STANJE_RUNNING:
-     xEventGroupSetBits(control_queues->status_event,EVENT_RUNNING);
-     xEventGroupClearBits(control_queues->status_event,EVENT_WARNING | EVENT_FAULT);
-  break;
-  case STANJE_WARNING:
-    xEventGroupSetBits(control_queues->status_event,EVENT_WARNING);
-    xEventGroupClearBits(control_queues->status_event,EVENT_RUNNING | EVENT_FAULT);
-  break;
-  case STANJE_FAULT:
-  xEventGroupSetBits(control_queues->status_event,EVENT_FAULT);
-  xEventGroupClearBits(control_queues->status_event,EVENT_WARNING | EVENT_RUNNING);
-  break;
-  default:
-    break;
-  }
+
+    switch (trenutno)
+    {
+    case STANJE_IDLE:
+      if (xTimerStop(control_queues->timer_handle, pdMS_TO_TICKS(0)) == pdPASS)
+      {
+        printf("Uspesno zaustavljen tajmer \n");
+      }
+      else
+        printf("Nije uspesno zaustavljen tajmer\n");
+      xEventGroupClearBits(control_queues->status_event, EVENT_RUNNING | EVENT_WARNING | EVENT_FAULT | EVENT_BLINK);
+
+      break;
+    case STANJE_RUNNING:
+      if (xTimerStop(control_queues->timer_handle, pdMS_TO_TICKS(0)) == pdPASS)
+        printf("Uspesno zaustavljen tajmer \n");
+      else
+        printf("Nije uspesno zaustavljen tajmer\n");
+      xEventGroupSetBits(control_queues->status_event, EVENT_RUNNING);
+      xEventGroupClearBits(control_queues->status_event, EVENT_WARNING | EVENT_FAULT | EVENT_BLINK);
+
+      break;
+    case STANJE_WARNING:
+      xEventGroupSetBits(control_queues->status_event, EVENT_WARNING);
+      xEventGroupClearBits(control_queues->status_event, EVENT_RUNNING | EVENT_FAULT | EVENT_BLINK);
+      if (xTimerStart(control_queues->timer_handle, pdMS_TO_TICKS(0)) == pdPASS)
+        printf("Uspesno pokrenut tajmer \n");
+      else
+        printf("Nije uspesno pokrenut tajmer\n");
+      break;
+    case STANJE_FAULT:
+      if (xTimerStop(control_queues->timer_handle, pdMS_TO_TICKS(0)) == pdPASS)
+        printf("Uspesno zaustavljen tajmer \n");
+      else
+        printf("Nije uspesno zaustavljen tajmer\n");
+      xEventGroupSetBits(control_queues->status_event, EVENT_FAULT);
+      xEventGroupClearBits(control_queues->status_event, EVENT_WARNING | EVENT_RUNNING | EVENT_BLINK);
+
+      break;
+    default:
+      break;
+    }
   }
 }
