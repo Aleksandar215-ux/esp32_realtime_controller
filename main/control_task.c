@@ -8,6 +8,7 @@
 #include "control_task.h"
 #include "diagnostic_brojac.h"
 #include "freertos/event_groups.h"
+#include "esp_task_wdt.h"
 
 void led_timer_callback(TimerHandle_t xTimer)
 {
@@ -20,6 +21,8 @@ void led_timer_callback(TimerHandle_t xTimer)
 }
 void control_Task(void *pvParameters)
 {
+  esp_err_t err =  esp_task_wdt_add(NULL);
+  ESP_ERROR_CHECK(err);
   control_queues_t *control_queues = (control_queues_t *)pvParameters;
   poruka_sistema_t primljeno_stanje_sistema_temp;
   fsm_t fsm_stanje = {STANJE_IDLE, 0};
@@ -31,7 +34,7 @@ void control_Task(void *pvParameters)
   while (1)
   {
 
-    if (xQueueReceive(control_queues->sensor_que, &primljeno_stanje_sistema_temp, pdMS_TO_TICKS(5000)) == pdPASS)
+    if (xQueueReceive(control_queues->sensor_que, &primljeno_stanje_sistema_temp, pdMS_TO_TICKS(1000)) == pdPASS)
     {
 
       printf("Prijem te je uspeo\n Primljena temp je %.1f\n", primljeno_stanje_sistema_temp.temperatura);
@@ -71,7 +74,9 @@ void control_Task(void *pvParameters)
     {
 
       printf("Prijem temp i vlaznosti nije uspeo iz queuea\n");
+      
     }
+    esp_task_wdt_reset();
   }
 }
 void provera_i_slanje_prethodnog_stanja(control_queues_t *control_queues, stanje_sistema staro_stanje, stanje_sistema trenutno)

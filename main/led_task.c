@@ -8,9 +8,12 @@
 #include "gpio_utils.h"
 #include "freertos/event_groups.h"
 #include "control_task.h"
+#include "esp_task_wdt.h"
 
 void LED_Task(void *pvParameters)
 {
+  esp_err_t err = esp_task_wdt_add(NULL);
+  ESP_ERROR_CHECK(err);
   control_queues_t *control_queues = (control_queues_t *)pvParameters;
   while (1)
   {
@@ -47,6 +50,6 @@ void LED_Task(void *pvParameters)
   
     }
     vTaskDelay(pdMS_TO_TICKS(100));
-    
+    esp_task_wdt_reset(); 
   }
 }

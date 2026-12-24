@@ -17,7 +17,7 @@
 #include "diagnostic_brojac.h"
 #include "freertos/event_groups.h"
 #include "button_task.h"
-
+#include "esp_system.h"
 
 QueueHandle_t state_que;
 QueueHandle_t sensor_que;
@@ -25,10 +25,13 @@ QueueHandle_t state_buzzer_que;
 QueueHandle_t status_que;
 QueueHandle_t state_button;
 
-
-
 void app_main(void)
 {
+  esp_err_t razlog = esp_reset_reason();
+  if (razlog == ESP_RST_TASK_WDT)
+  {
+   printf("razlog resetovanja je: %d -Watchdog\n", razlog);
+  }
   esp_err_t bazer = init_gpio(BUZZER_PIN);
   esp_err_t zelena = init_gpio(LED_ZELENA);
   esp_err_t crvena = init_gpio(LED_CRVENA);
@@ -49,7 +52,7 @@ void app_main(void)
     printf("Inicijalizacija uspesna \n");
 
   EventGroupHandle_t status_event = xEventGroupCreate();
-  if(status_event==NULL)
+  if (status_event == NULL)
   {
     printf("Kreiranje eventa nije uspeolo\n");
     return;
@@ -58,8 +61,8 @@ void app_main(void)
   {
     printf("Kreiranje eventa je uspelo\n");
   }
-  status_que = xQueueCreate(1,sizeof(status_sistema_t));
-  if(status_que ==NULL)
+  status_que = xQueueCreate(1, sizeof(status_sistema_t));
+  if (status_que == NULL)
   {
     printf("Kreiranje statusa queua nije uspelo\n");
     return;
@@ -74,7 +77,7 @@ void app_main(void)
     printf("Kreiranje sensor queua-a nije uspelo\n");
     return;
   }
-  if(diagnostic_init() == true)
+  if (diagnostic_init() == true)
   {
     printf("Semafor je pravilno kreiran\n");
   }
@@ -83,8 +86,8 @@ void app_main(void)
     printf("Semafor nije uspesno kreiran\n");
     return;
   }
-   timer_handle = xTimerCreate("tajmer", pdMS_TO_TICKS(500),pdTRUE,(void*) status_event, led_timer_callback);
-  if(timer_handle ==NULL)
+  timer_handle = xTimerCreate("tajmer", pdMS_TO_TICKS(500), pdTRUE, (void *)status_event, led_timer_callback);
+  if (timer_handle == NULL)
   {
     printf("tajmer nije uspesno kreiran\n");
     return;
@@ -93,15 +96,14 @@ void app_main(void)
   {
     printf("Tajmer je uspesno kreiran\n");
   }
-  static control_queues_t control_queues;   // static zato sto kad je funkcija app_main zavrsi lokalna promenljiva nema zagarntovan zivotni vek, a treba da radi u drugim taskovima
+  static control_queues_t control_queues; // static zato sto kad je funkcija app_main zavrsi lokalna promenljiva nema zagarntovan zivotni vek, a treba da radi u drugim taskovima
   control_queues.sensor_que = sensor_que;
   control_queues.status_que = status_que;
   control_queues.status_event = status_event;
   control_queues.timer_handle = timer_handle;
-  
- 
-  BaseType_t status_button_ = xTaskCreate(button_task, "button_task",2048, &control_queues,7,&button_handle);
-  if(status_button_ ==pdPASS)
+
+  BaseType_t status_button_ = xTaskCreate(button_task, "button_task", 2048, &control_queues, 7, &button_handle);
+  if (status_button_ == pdPASS)
   {
     printf("Task button je kreiran\n");
   }
@@ -109,7 +111,7 @@ void app_main(void)
   {
     printf("Task button nije kreiran\n");
   }
-  BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, &control_queues, 6, &buzzer_handle);  //bice &control_queues
+  BaseType_t status_buzzer = xTaskCreate(Buzzer_Task, "buzzer_task", 2048, &control_queues, 6, &buzzer_handle); // bice &control_queues
   if (status_buzzer == pdPASS)
   {
     printf("Task bazzer je kreiran\n");
@@ -169,9 +171,9 @@ void app_main(void)
   diagnostic_handles.led_dioda_handle = led_dioda_handle;
   diagnostic_handles.control_handle = control_handle;
   diagnostic_handles.button_handle = button_handle;
-  BaseType_t diagnostic_control = xTaskCreate(diagnostic_task,"diagnostic control task",2048, &diagnostic_handles,1,&diagnostic_handle);
+  BaseType_t diagnostic_control = xTaskCreate(diagnostic_task, "diagnostic control task", 2048, &diagnostic_handles, 1, &diagnostic_handle);
   {
-    if(diagnostic_control==pdPASS)
+    if (diagnostic_control == pdPASS)
     {
       printf("Diagnostic task je kreiran\n");
     }
@@ -180,8 +182,6 @@ void app_main(void)
       printf("Diagnostic task nije kreiran\n");
     }
   }
-  
-
 
   while (1)
   {

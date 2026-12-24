@@ -8,9 +8,12 @@
 #include <stdbool.h>
 #include "gpio_utils.h"
 #include "control_task.h"
+#include "esp_task_wdt.h"
 
 void Buzzer_Task(void *pvParameters)
 {
+  esp_err_t err = esp_task_wdt_add(NULL);
+  ESP_ERROR_CHECK(err);
   control_queues_t *control = (control_queues_t *)pvParameters;
 
   while (1)
@@ -41,5 +44,6 @@ void Buzzer_Task(void *pvParameters)
   
     }
     vTaskDelay(pdMS_TO_TICKS(100));
+    esp_task_wdt_reset();
   }
 }

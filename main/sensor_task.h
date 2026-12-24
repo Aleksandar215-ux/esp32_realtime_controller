@@ -4,6 +4,7 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 
+void simulacija_kvara(bool simulacija);
 void sensor_task(void *pvParameters);
 
 #endif

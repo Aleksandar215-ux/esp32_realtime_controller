@@ -3,8 +3,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include <stdbool.h>
-#define TEMP_WARNING_ON 27 //stepen 31
-#define TEMP_WARNING_OFF 25 //stepen 29
+#define TEMP_WARNING_ON 31 //stepen 31
+#define TEMP_WARNING_OFF 29 //stepen 29
 #define EVENT_RUNNING (1u<<0)
 #define EVENT_WARNING (1u<<1)
 #define EVENT_FAULT   (1u<<2)

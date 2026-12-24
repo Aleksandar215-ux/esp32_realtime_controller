@@ -10,6 +10,7 @@
 #include <string.h>
 #include "cli_task.h"
 #include "diagnostic_brojac.h"
+#include "sensor_task.h"
 
 void cli_task(void *pvParameters)
 {
@@ -77,6 +78,11 @@ void cli_task(void *pvParameters)
         {
           printf("Status sistema: Jos nema dostupnih podataka\n");
         }
+      }
+      else if(strcmp(array, "KVAR") ==0)
+      {
+        simulacija_kvara(true);
+        printf("Komanda za simulaciju kvara je ubacena\n");
       }
       else
       {
