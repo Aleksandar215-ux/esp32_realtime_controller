@@ -1,7 +1,5 @@
 #ifndef APP_STATE_H
 #define APP_STATE_H
-#include "freertos/FreeRTOS.h"
-#include "freertos/event_groups.h"
 #include <stdbool.h>
 #define TEMP_WARNING_ON 31 //stepen 31
 #define TEMP_WARNING_OFF 29 //stepen 29
