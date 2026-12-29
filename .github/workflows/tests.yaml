@@ -1,0 +1,18 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  fsm-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # proveri da li postoji novija verzija
+      - name: Build
+        run: |
+         gcc -Wall -Werror -std=c11 \
+          -I main \
+          -I test_host/unity \
+          test_host/test_app_state.c \
+          main/app_state.c \
+          test_host/unity/unity.c \
+          -o test_host/test_app_state
+      - name: Run
+        run: ./test_host/test_app_state
