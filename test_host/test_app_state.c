@@ -182,5 +182,5 @@ int main(void)
     RUN_TEST(test_fault);
     RUN_TEST(test_limits); 
     RUN_TEST(test_sekvence);   
-    return UNITY_END();
+    return UNITY_END(); //ako testovi prodju vraca nulu, dok ako padnu vraca vrednost razlicitu od nule
 }
