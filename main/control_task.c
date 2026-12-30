@@ -58,23 +58,9 @@ void control_Task(void *pvParameters)
       status.temperatura = poslednja_ispravna_temp;
       status.ima_merenje = ima_merenje;
 
-      if (xQueueOverwrite(control_queues->status_que, &status) == pdPASS)
-      {
-
-        printf("slanje status queua uspesno\n");
-      }
-      else
-      {
-        printf("slanje status queuea nije uspesno\n");
-      }
+      xQueueOverwrite(control_queues->status_que, &status); //uvek je pdPass jer i kad ne upisuje novu vrednost, prepisuje staru
       provera_i_slanje_prethodnog_stanja(control_queues, staro_stanje, fsm_stanje.stanje);
       printf("STANJE:%s, DOGADJAJ:%s, brojac:%d\n", ime_stanja(fsm_stanje.stanje), ime_dogadjaja(primljeno_stanje_sistema_temp.dogadjaj), fsm_stanje.brojac_gresaka);
-    }
-    else
-    {
-
-      printf("Prijem temp i vlaznosti nije uspeo iz queuea\n");
-      
     }
     esp_task_wdt_reset();
   }
