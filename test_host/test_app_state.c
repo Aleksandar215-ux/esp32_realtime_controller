@@ -169,7 +169,7 @@ void test_sekvence(void)
     TEST_ASSERT_EQUAL(1, fsm.brojac_gresaka);
     machine_stepSteps(&fsm, DOGADJAJ_GRESKA_SENZORA, 0);
     TEST_ASSERT_EQUAL(STANJE_RUNNING, fsm.stanje);
-    TEST_ASSERT_EQUAL(3, fsm.brojac_gresaka);
+    TEST_ASSERT_EQUAL(2, fsm.brojac_gresaka);
 
 }
 
