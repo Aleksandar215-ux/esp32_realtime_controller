@@ -25,13 +25,22 @@ QueueHandle_t state_buzzer_que;
 QueueHandle_t status_que;
 QueueHandle_t state_button;
 
+static const char *razlog_restarta(esp_reset_reason_t r)
+{
+  switch (r)
+  {
+  case ESP_RST_POWERON:
+    return "Power on reset"; //dobio je napajanje
+  case ESP_RST_TASK_WDT:
+    return "Restart usled isteka watchdog tajmera";
+  default:
+    return "Nepoznat uzrok restarta";
+  }
+}
+
 void app_main(void)
 {
-  esp_err_t razlog = esp_reset_reason();
-  if (razlog == ESP_RST_TASK_WDT)
-  {
-   printf("razlog resetovanja je: %d -Watchdog\n", razlog);
-  }
+  printf("Razlog restarta: %s\n", razlog_restarta(esp_reset_reason()));
   esp_err_t bazer = init_gpio(BUZZER_PIN);
   esp_err_t zelena = init_gpio(LED_ZELENA);
   esp_err_t crvena = init_gpio(LED_CRVENA);
@@ -77,15 +86,11 @@ void app_main(void)
     printf("Kreiranje sensor queua-a nije uspelo\n");
     return;
   }
-  if (diagnostic_init() == true)
+  if (diagnostic_init() == false)
   {
-    printf("Semafor je pravilno kreiran\n");
-  }
-  else
-  {
-    printf("Semafor nije uspesno kreiran\n");
     return;
   }
+
   timer_handle = xTimerCreate("tajmer", pdMS_TO_TICKS(500), pdTRUE, (void *)status_event, led_timer_callback);
   if (timer_handle == NULL)
   {
